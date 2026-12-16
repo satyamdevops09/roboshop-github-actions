@@ -17,10 +17,19 @@ jobs:
           repository: 'satyamdevops09/roboshop-helm'
           path: 'helm'
       
+      # - name: Deploy
+      #   run: |
+      #     cd helm
+      #     aws eks update-kubeconfig --name dev --region us-east-1
+      #     helm upgrade -i ${{ inputs.app_name }} . -f env-${{ inputs.app_env }}/${{ inputs.app_name }}.yml --set imageTag=${{ github.sha }}
+
       - name: Deploy
         run: |
           cd helm
           aws eks update-kubeconfig --name dev --region us-east-1
-          helm upgrade -i ${{ inputs.app_name }} . -f env-${{ inputs.app_env }}/${{ inputs.app_name }}.yml --set imageTag=${{ github.sha }}
+          argocd login argocd-dev.sdevops09.shop --insecure --username admin --password $(kubectl get secrets -n tools argocd-initial-admin-secret -o=jsonpath='{.data.password}' |base64 -d) --grpc-web
+          argocd app create ${{ inputs.app_name }}  --repo https://github.com/satyamdevops09/roboshop-helm --path . --dest-namespace default --dest-server https://kubernetes.default.svc --values env-dev/${{ inputs.app_name }}.yml --helm-set imageTag=${{ github.sha }}
+
+
 
  
